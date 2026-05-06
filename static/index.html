@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Annual Report Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:     #0F1117;
+  --bg2:    #16191F;
+  --bg3:    #1E2128;
+  --border: rgba(255,255,255,0.08);
+  --text:   #E8EAF0;
+  --muted:  #6B7280;
+  --green:  #22C55E;
+  --red:    #EF4444;
+  --blue:   #3B82F6;
+  --amber:  #F59E0B;
+  --purple: #A78BFA;
+  --radius: 12px;
+}
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Header */
+header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+.logo { background: var(--blue); color: #fff; font-weight: 600; font-size: 0.8rem; padding: 0.4rem 0.75rem; border-radius: 6px; letter-spacing: 0.05em; }
+header h1 { font-size: 1.1rem; font-weight: 600; }
+header p  { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+.header-right { margin-left: auto; display: flex; gap: 0.5rem; }
+.pill { background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 0.25rem 0.75rem; font-size: 0.72rem; color: var(--muted); }
+.pill span { color: var(--green); font-weight: 600; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 260px 1fr; flex: 1; }
+
+/* Sidebar */
+.sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.sidebar-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; margin-bottom: 0.5rem; padding-left: 0.5rem; }
+.mode-btn { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.75rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem; color: var(--muted); transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; }
+.mode-btn:hover { background: var(--bg3); color: var(--text); }
+.mode-btn.active { background: rgba(59,130,246,0.12); color: var(--blue); }
+.mode-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-divider { height: 1px; background: var(--border); margin: 0.75rem 0; }
+
+/* Upload mini */
+.upload-mini { margin-top: auto; }
+.upload-box { border: 1px dashed var(--border); border-radius: 8px; padding: 0.9rem; text-align: center; cursor: pointer; position: relative; transition: border-color 0.15s; }
+.upload-box:hover { border-color: var(--blue); }
+.upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-box-title { font-size: 0.8rem; color: var(--text); margin-bottom: 2px; }
+.upload-box-sub   { font-size: 0.7rem; color: var(--muted); }
+.upload-meta-row  { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.upload-meta-row input { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.78rem; padding: 0.4rem 0.6rem; outline: none; }
+#upload-btn-mini { width: 100%; margin-top: 0.5rem; background: var(--blue); color: #fff; border: none; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 0.8rem; font-weight: 500; padding: 0.5rem; cursor: pointer; transition: opacity 0.15s; }
+#upload-btn-mini:disabled { opacity: 0.4; cursor: not-allowed; }
+#upload-msg { font-size: 0.72rem; color: var(--green); margin-top: 0.4rem; text-align: center; }
+
+/* Main content */
+.main { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; }
+
+/* Stats row */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; }
+.stat-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 1.3rem; font-weight: 600; }
+.stat-sub   { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+.up   { color: var(--green); }
+.down { color: var(--red); }
+
+/* Search bar */
+.search-wrap { position: relative; }
+.s-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+#query-input {
+  width: 100%; background: var(--bg2); border: 1.5px solid var(--border);
+  border-radius: var(--radius); color: var(--text);
+  font-family: 'Inter', sans-serif; font-size: 0.95rem;
+  padding: 0.9rem 1rem 0.9rem 2.75rem; outline: none; transition: border-color 0.2s;
+}
+#query-input:focus { border-color: var(--blue); }
+#query-input::placeholder { color: var(--muted); }
+#analyze-btn {
+  position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+  background: var(--blue); color: #fff; border: none; border-radius: 8px;
+  font-family: 'Inter', sans-serif; font-weight: 500; font-size: 0.85rem;
+  padding: 0.5rem 1.1rem; cursor: pointer; transition: opacity 0.15s;
+}
+#analyze-btn:hover    { opacity: 0.88; }
+#analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Quick chips */
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip  { background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 0.28rem 0.8rem; font-size: 0.75rem; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.chip:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Answer area */
+.answer-card { background: var(--bg2); border: 1px solid rgba(59,130,246,0.25); border-radius: var(--radius); overflow: hidden; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.answer-hdr { background: rgba(59,130,246,0.07); border-bottom: 1px solid var(--border); padding: 0.65rem 1.25rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--blue); }
+.dot  { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.answer-body { padding: 1.2rem 1.5rem; font-size: 0.92rem; line-height: 1.8; white-space: pre-wrap; }
+.sources-wrap { padding: 0 1.5rem 1.25rem; border-top: 1px solid var(--border); }
+.src-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; padding: 0.8rem 0 0.4rem; }
+.src-list  { display: flex; flex-direction: column; gap: 0.35rem; }
+.src-item  { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.9rem; display: flex; align-items: flex-start; gap: 0.6rem; }
+.sec-badge { background: rgba(59,130,246,0.1); color: var(--blue); border: 1px solid rgba(59,130,246,0.2); border-radius: 4px; font-size: 0.62rem; padding: 0.1rem 0.4rem; font-weight: 600; white-space: nowrap; margin-top: 2px; text-transform: uppercase; }
+.src-text  { font-size: 0.78rem; color: var(--muted); line-height: 1.45; flex: 1; }
+.rel       { font-size: 0.68rem; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+
+/* Loading */
+.loading-wrap { display: flex; align-items: center; gap: 0.75rem; padding: 1.5rem; color: var(--muted); font-size: 0.88rem; }
+.spinner { width: 18px; height: 18px; border: 2px solid var(--bg3); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-card { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius); padding: 1rem 1.25rem; color: #f87171; font-size: 0.88rem; }
+
+/* Summary btn */
+#summary-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--purple); font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 500; padding: 0.55rem 1rem; cursor: pointer; transition: all 0.15s; }
+#summary-btn:hover { border-color: var(--purple); }
+
+footer { text-align: center; padding: 1rem; font-size: 0.72rem; color: var(--muted); border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">RAG</div>
+  <div>
+    <h1>Annual Report Analyzer</h1>
+    <p>AI-powered financial analysis · Powered by ChromaDB + Phi3</p>
+  </div>
+  <div class="header-right">
+    <div class="pill">Chunks: <span id="chunk-count">—</span></div>
+    <div class="pill">Model: <span>Phi3</span></div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Analysis Mode</div>
+    <button class="mode-btn active" data-mode="general" onclick="setMode('general',this)">
+      <span class="mode-icon">🔍</span> General Q&A
+    </button>
+    <button class="mode-btn" data-mode="revenue" onclick="setMode('revenue',this)">
+      <span class="mode-icon">📈</span> Revenue Analysis
+    </button>
+    <button class="mode-btn" data-mode="profit" onclick="setMode('profit',this)">
+      <span class="mode-icon">💰</span> Profit Analysis
+    </button>
+    <button class="mode-btn" data-mode="risk" onclick="setMode('risk',this)">
+      <span class="mode-icon">⚠️</span> Risk Factors
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <button id="summary-btn" onclick="doSummary()">✨ Auto Summary</button>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- Upload -->
+    <div class="upload-mini">
+      <div class="sidebar-title">Upload Report PDF</div>
+      <div class="upload-box" id="drop-zone">
+        <input type="file" id="file-input" accept=".pdf" onchange="handleFile(this.files[0])">
+        <div class="upload-box-title">📄 Drop PDF here</div>
+        <div class="upload-box-sub" id="file-name">or click to browse</div>
+      </div>
+      <div class="upload-meta-row">
+        <input type="text" id="company-name" placeholder="Company" value="Reliance">
+        <input type="text" id="report-year"  placeholder="Year"    value="2023">
+      </div>
+      <button id="upload-btn-mini" disabled onclick="doUpload()">Upload & Ingest ↗</button>
+      <div id="upload-msg"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Stats cards -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Revenue FY23</div>
+        <div class="stat-value up">₹9.74L Cr</div>
+        <div class="stat-sub">+23.9% YoY</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Net Profit</div>
+        <div class="stat-value up">₹73,670 Cr</div>
+        <div class="stat-sub">+11.3% YoY</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EBITDA</div>
+        <div class="stat-value up">₹1.53L Cr</div>
+        <div class="stat-sub">+22.7% YoY</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Market Cap</div>
+        <div class="stat-value">₹16.8L Cr</div>
+        <div class="stat-sub">As of Mar 2023</div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <span class="s-icon">📊</span>
+      <input id="query-input" type="text" placeholder="Ask anything about the annual report..." autocomplete="off">
+      <button id="analyze-btn" onclick="doAnalyze()">Analyze ↗</button>
+    </div>
+
+    <!-- Quick chips -->
+    <div class="chips" id="chips">
+      <div class="chip">What is the total revenue?</div>
+      <div class="chip">Net profit growth</div>
+      <div class="chip">Jio subscriber count</div>
+      <div class="chip">Key risk factors</div>
+      <div class="chip">Retail business performance</div>
+      <div class="chip">New energy investment</div>
+      <div class="chip">Dividend per share</div>
+      <div class="chip">Debt position</div>
+      <div class="chip">Future strategy</div>
+    </div>
+
+    <!-- Results -->
+    <div id="results"></div>
+
+  </main>
+</div>
+
+<footer>Annual Report Analyzer · For educational purposes only · Not financial advice</footer>
+
+<script>
+let currentMode = 'general';
+let selectedFile = null;
+
+fetch('/stats').then(r=>r.json()).then(d=>{
+  document.getElementById('chunk-count').textContent = d.total_chunks;
+}).catch(()=>{});
+
+function setMode(mode, el) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  updateChips(mode);
+}
+
+function updateChips(mode) {
+  const chipSets = {
+    general: ['What is the total revenue?','Net profit growth','Jio subscriber count','Key risk factors','Retail business performance','New energy investment','Dividend per share','Debt position','Future strategy'],
+    revenue: ['Total revenue FY23','Segment-wise revenue breakdown','Revenue growth rate','O2C revenue','Retail revenue','Jio revenue'],
+    profit:  ['Net profit FY23','EBITDA margin','EPS earnings per share','ROE and ROCE','Segment-wise profit','Profit vs last year'],
+    risk:    ['What are the main risks?','Crude oil price risk','Regulatory risks','Competition risks','Debt and liquidity risk','Cybersecurity risk'],
+  };
+  const chips = chipSets[mode] || chipSets.general;
+  document.getElementById('chips').innerHTML = chips.map(c=>`<div class="chip">${c}</div>`).join('');
+}
+
+document.getElementById('chips').addEventListener('click', e=>{
+  const chip = e.target.closest('.chip');
+  if (chip) { document.getElementById('query-input').value = chip.textContent.trim(); doAnalyze(); }
+});
+document.getElementById('query-input').addEventListener('keydown', e=>{ if(e.key==='Enter') doAnalyze(); });
+
+async function doAnalyze() {
+  const query = document.getElementById('query-input').value.trim();
+  if (!query) return;
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  document.getElementById('results').innerHTML = `
+    <div class="loading-wrap"><div class="spinner"></div><span>Analyzing report data...</span></div>`;
+  try {
+    const res = await fetch('/analyze', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ query, mode: currentMode, top_k: 6 })
+    });
+    if (!res.ok) { const e=await res.json(); throw new Error(e.detail||'Error'); }
+    renderAnswer(await res.json());
+  } catch(err) {
+    document.getElementById('results').innerHTML = `<div class="error-card">⚠️ ${err.message}</div>`;
+  } finally { btn.disabled = false; }
+}
+
+async function doSummary() {
+  const btn = document.getElementById('summary-btn');
+  btn.disabled = true; btn.textContent = 'Generating...';
+  document.getElementById('results').innerHTML = `
+    <div class="loading-wrap"><div class="spinner"></div><span>Generating full company summary...</span></div>`;
+  try {
+    const res = await fetch('/summary');
+    if (!res.ok) throw new Error('Summary failed');
+    const data = await res.json();
+    document.getElementById('results').innerHTML = `
+      <div class="answer-card">
+        <div class="answer-hdr"><div class="dot"></div>Auto-generated company summary</div>
+        <div class="answer-body">${escHtml(data.summary)}</div>
+      </div>`;
+  } catch(err) {
+    document.getElementById('results').innerHTML = `<div class="error-card">⚠️ ${err.message}</div>`;
+  } finally { btn.disabled = false; btn.textContent = '✨ Auto Summary'; }
+}
+
+function renderAnswer(data) {
+  const modeLabels = { general:'General', revenue:'Revenue', profit:'Profit', risk:'Risk', summary:'Summary' };
+  const srcHtml = data.sources.map(s=>`
+    <div class="src-item">
+      <span class="sec-badge">${escHtml(s.section||s.category)}</span>
+      <span class="src-text">${escHtml(s.text)}</span>
+      <span class="rel">${(s.relevance*100).toFixed(0)}%</span>
+    </div>`).join('');
+  document.getElementById('results').innerHTML = `
+    <div class="answer-card">
+      <div class="answer-hdr">
+        <div class="dot"></div>
+        ${modeLabels[data.mode]||'Analysis'} &nbsp;·&nbsp; ${escHtml(data.query)} &nbsp;·&nbsp; ${data.total_chunks} chunks
+      </div>
+      <div class="answer-body">${escHtml(data.answer)}</div>
+      <div class="sources-wrap">
+        <div class="src-title">Retrieved Sources</div>
+        <div class="src-list">${srcHtml}</div>
+      </div>
+    </div>`;
+}
+
+// File upload
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.style.borderColor='var(--blue)'; });
+dz.addEventListener('dragleave', ()=>dz.style.borderColor='');
+dz.addEventListener('drop', e=>{ e.preventDefault(); dz.style.borderColor=''; if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if(!file||!file.name.endsWith('.pdf')) { alert('Please select a PDF.'); return; }
+  selectedFile = file;
+  document.getElementById('file-name').textContent = file.name.length > 22 ? file.name.slice(0,20)+'...' : file.name;
+  document.getElementById('upload-btn-mini').disabled = false;
+}
+
+async function doUpload() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('upload-btn-mini');
+  const msg = document.getElementById('upload-msg');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+  msg.textContent = '';
+  const fd = new FormData();
+  fd.append('file',    selectedFile);
+  fd.append('company', document.getElementById('company-name').value || 'Company');
+  fd.append('year',    document.getElementById('report-year').value  || '2023');
+  try {
+    const res = await fetch('/upload-pdf', { method:'POST', body: fd });
+    if (!res.ok) { const e=await res.json(); throw new Error(e.detail); }
+    const d = await res.json();
+    msg.textContent = `✅ ${d.chunks_added} chunks added!`;
+    fetch('/stats').then(r=>r.json()).then(s=>{ document.getElementById('chunk-count').textContent = s.total_chunks; });
+    selectedFile = null;
+    document.getElementById('file-name').textContent = 'or click to browse';
+  } catch(err) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = `⚠️ ${err.message}`;
+  } finally { btn.textContent = 'Upload & Ingest ↗'; }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
